@@ -1,0 +1,14 @@
+//@version=5
+// EMA 50/200 trend, same rule as the alert bot. Use on BINANCE:SNDKUSDT.P, 15m chart.
+indicator("EMA 50/200 cross", overlay = true)
+fast = ta.ema(close, 50)
+slow = ta.ema(close, 200)
+plot(fast, "EMA 50", color.new(color.orange, 0), 2)
+plot(slow, "EMA 200", color.new(color.blue, 0), 2)
+up = ta.crossover(fast, slow)
+dn = ta.crossunder(fast, slow)
+plotshape(up, "Cross up: LONG", shape.triangleup, location.belowbar, color.green, size = size.small, text = "LONG")
+plotshape(dn, "Cross down: SHORT", shape.triangledown, location.abovebar, color.red, size = size.small, text = "SHORT")
+bgcolor(fast > slow ? color.new(color.green, 92) : color.new(color.red, 92))
+alertcondition(up, "EMA 50/200 cross up", "SNDKUSDT 15m: EMA50 crossed ABOVE EMA200 -> LONG")
+alertcondition(dn, "EMA 50/200 cross down", "SNDKUSDT 15m: EMA50 crossed BELOW EMA200 -> SHORT")

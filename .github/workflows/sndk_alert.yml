@@ -1,0 +1,40 @@
+name: SNDK EMA 50/200 15m alert
+
+on:
+  schedule:
+    - cron: "2,17,32,47 * * * *"   # every 15 min, just after each 15m candle closes (GitHub may run it late)
+  workflow_dispatch:
+
+permissions:
+  contents: write                   # to commit state.json after an alert
+
+concurrency:
+  group: sndk-alert
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Check for a cross
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python sndk_alert.py
+      - name: Save state
+        if: always()
+        run: |
+          if [ -n "$(git status --porcelain state.json)" ]; then
+            git config user.name "sndk-alert-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add state.json
+            git commit -m "state: new EMA cross"
+            git push
+          fi
