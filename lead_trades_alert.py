@@ -69,7 +69,7 @@ def fmt(x, nd=4):
     return f"{float(x):,.{nd}f}".rstrip("0").rstrip(".")
 
 
-def record_msg(name, pid, o):
+def record_msg(name, pid, o, capital=0.0):
     side, pos = (o.get("side") or "").upper(), (o.get("positionSide") or "").upper()
     qty, px = float(o.get("executedQty") or 0), float(o.get("avgPrice") or 0)
     opening = (side, pos) in (("BUY", "LONG"), ("SELL", "SHORT"))
@@ -78,7 +78,9 @@ def record_msg(name, pid, o):
     else:
         head = f"✅ {name}: CLOSE {pos or side}"
     lines = [head,
-             f"{o.get('symbol')}  {side}  qty {fmt(qty)} @ {fmt(px)}  (≈ {qty * px:,.0f} USDT)",
+             f"{o.get('symbol')}  {side}  qty {fmt(qty)} @ {fmt(px)}",
+             f"Volume: {qty * px:,.0f} USDT"
+             + (f" = {qty * px / capital * 100:.1f}% of capital ({capital:,.0f} USDT)" if capital > 0 else ""),
              f"Time: {utc(rec_time(o))}"]
     if not opening:
         lines.append(f"Realized PnL: {float(o.get('totalPnl') or 0):+,.2f} USDT")
@@ -128,6 +130,7 @@ def main():
 
     name = d.get("nickname") or pid
     last_trade = int(d.get("lastTradeTime") or 0)
+    capital = float(d.get("marginBalance") or 0)     # leader's current portfolio capital (margin balance)
     recs.sort(key=rec_time)                         # oldest first
     keys = [rec_key(o) for o in recs]
 
@@ -139,14 +142,14 @@ def main():
         msg = (f"🤖 Watching {name}'s trades (Latest Records), checked every ~5 min by GitHub Actions.\n"
                f"Last trade time: {utc(last_trade) if last_trade else '?'}")
         if newest:
-            msg += "\n\nNewest record:\n" + record_msg(name, pid, newest)
+            msg += "\n\nNewest record:\n" + record_msg(name, pid, newest, capital)
         out(msg)
         new = []
     else:
         seen = set(st["seen"])
         new = [o for o in recs if rec_key(o) not in seen]
         for o in new:
-            out(record_msg(name, pid, o))
+            out(record_msg(name, pid, o, capital))
         newest_rec = max((rec_time(o) for o in recs), default=0)
         prev_trade = st.get("last_trade_time", 0)
         if last_trade > prev_trade and not any(rec_time(o) >= last_trade - 60_000 for o in new) \
