@@ -1,0 +1,40 @@
+name: Btc星辰 lead trades alert
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"           # every 5 min (GitHub minimum; runs are often late)
+  workflow_dispatch:
+
+permissions:
+  contents: write                   # to commit lead_state.json
+
+concurrency:
+  group: lead-trades
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Check Latest Records
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python lead_trades_alert.py
+      - name: Save state
+        if: always()
+        run: |
+          if [ -n "$(git status --porcelain lead_state.json)" ]; then
+            git config user.name "sndk-alert-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add lead_state.json
+            git commit -m "lead state update"
+            for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+          fi

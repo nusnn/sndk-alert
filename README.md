@@ -29,3 +29,12 @@ Open Pine Editor, paste `sndk_ema_50_200.pine`, then click *Add to chart*. Use i
 - `sndk_alert.py`: the check, the Telegram message and the state
 - `tv_feed.py`: the TradingView data client
 - `state.json`: the last cross already sent. The workflow commits it.
+
+## Btc星辰 lead-trade alert (`lead_trades_alert.py`)
+Every ~5 min (`.github/workflows/lead_trades_alert.yml`) it reads the public "Latest Records" of the
+Binance copy-trading portfolio 4751838302089254401 (Btc星辰) and sends a Telegram message for each new record:
+🟢/🔴 OPEN/ADD LONG/SHORT, or ✅ CLOSE with realized PnL. The leader hides open positions, so it also sends
+⚡ "just traded (hidden position)" when the portfolio's last-trade time changes with no new record.
+State is kept in `lead_state.json`. Public data only, no login, no API key, no orders.
+Another trader: `python lead_trades_alert.py --portfolio <id>` (change `PORTFOLIO_ID` for the workflow).
+Local test: `python lead_trades_alert.py --dry-run`.
