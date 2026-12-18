@@ -1,6 +1,6 @@
 {
-  "last_cross_time": 1797433200.0,
-  "side": "LONG",
-  "cross_close": 90.96,
-  "cross_candle_close_utc": "2026-12-16 15:15 UTC"
+  "last_cross_time": 1797579000.0,
+  "side": "SHORT",
+  "cross_close": 90.22,
+  "cross_candle_close_utc": "2026-12-18 07:45 UTC"
 }
